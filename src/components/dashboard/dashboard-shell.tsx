@@ -46,11 +46,7 @@ const navigation = [
         href: "/dashboard/withdraw",
         icon: ArrowUpFromLine,
       },
-      {
-        name: "Buy Crypto",
-        href: "/dashboard/crypto",
-        icon: Bitcoin,
-      },
+     
     ],
   },
   {
