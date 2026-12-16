@@ -230,29 +230,7 @@ export default function StrategiesPage() {
         </div>
       </section>
 
-      {/* RISK NOTICE */}
-      <section className="py-16">
-        <div className="container-main flex flex-col gap-6 md:flex-row md:items-start">
-          <ShieldCheck
-            size={25}
-            strokeWidth={1.2}
-            className="shrink-0 text-[#c6a66b]"
-          />
-
-          <div>
-            <p className="text-xs font-semibold tracking-[2px] text-white/65">
-              INVESTMENT RISK
-            </p>
-
-            <p className="mt-4 max-w-3xl text-xs leading-7 text-white/40">
-              All investments involve risk, including possible loss of
-              capital. The areas presented represent Vantora Capital&apos;s
-              investment interests and do not constitute currently available
-              investment products or services.
-            </p>
-          </div>
-        </div>
-      </section>
+  
 
       {/* CTA */}
       <section className="pb-24 pt-10">

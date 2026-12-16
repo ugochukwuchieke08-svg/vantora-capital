@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard,
+  FileText,
   ArrowDownToLine,
   ArrowUpFromLine,
   Bitcoin,
@@ -56,6 +57,12 @@ const navigation = [
         name: "Investment Plans",
         href: "/dashboard/investments",
         icon: TrendingUp,
+      },
+
+      {
+        name: "Investment Terms",
+        href: "/dashboard/terms",
+        icon: FileText,
       },
       {
         name: "My Assets",

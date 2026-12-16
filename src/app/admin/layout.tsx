@@ -18,11 +18,21 @@ export default async function AdminLayout({
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
+  const {
+  data: profile,
+  error: profileError,
+} = await supabase
+  .from("profiles")
+  .select("role")
+  .eq("id", user.id)
+  .maybeSingle();
+
+console.log("ADMIN ACCESS CHECK:", {
+  email: user.email,
+  userId: user.id,
+  profile,
+  profileError,
+});
 
   if (profile?.role !== "admin") {
     redirect("/dashboard");

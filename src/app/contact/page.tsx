@@ -5,6 +5,9 @@ import {
   Building2,
   MessageSquare,
 } from "lucide-react";
+import Navbar from "@/components/Navbar";
+
+const contactEmail = "info@vantoracapital.com";
 
 const contactDetails = [
   {
@@ -12,24 +15,28 @@ const contactDetails = [
     description: "For general questions and information about Vantora Capital.",
     icon: Mail,
     label: "GENERAL CORRESPONDENCE",
+    subject: "General Enquiry",
   },
   {
     title: "Corporate Enquiries",
     description: "For institutional, corporate and strategic enquiries.",
     icon: Building2,
     label: "BUSINESS RELATIONS",
+    subject: "Corporate Enquiry",
   },
   {
     title: "Media & Communications",
     description: "For media, press and communications-related enquiries.",
     icon: MessageSquare,
     label: "MEDIA RELATIONS",
+    subject: "Media Enquiry",
   },
 ];
 
 export default function ContactPage() {
   return (
     <main className="min-h-screen bg-[#080d16] text-white">
+      <Navbar />
 
       {/* HERO */}
       <section className="relative overflow-hidden border-b border-white/[0.08]">
@@ -78,10 +85,8 @@ export default function ContactPage() {
               const Icon = item.icon;
 
               return (
-                <article
-                  key={item.title}
-                  className="group border border-white/[0.09] bg-[#101827]/50 p-8 transition duration-300 hover:border-[#c6a66b]/50 md:p-9"
-                >
+                <a
+                  href={`mailto:${contactEmail}?subject=${encodeURIComponent(item.subject)}`}>
                   <div className="flex items-start justify-between">
                     <Icon
                       size={27}
@@ -106,7 +111,7 @@ export default function ContactPage() {
                   <p className="mt-5 text-sm leading-7 text-white/50">
                     {item.description}
                   </p>
-                </article>
+                </a>
               );
             })}
 
