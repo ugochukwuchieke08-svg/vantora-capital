@@ -65,7 +65,6 @@ export default function ContactPage() {
       {/* CONTACT INFORMATION */}
       <section className="section-padding">
         <div className="container-main">
-
           <div className="mb-16">
             <p className="section-label">GET IN TOUCH</p>
 
@@ -80,13 +79,15 @@ export default function ContactPage() {
           </div>
 
           <div className="grid gap-5 md:grid-cols-3">
-
             {contactDetails.map((item) => {
               const Icon = item.icon;
 
               return (
                 <a
-                  href={`mailto:${contactEmail}?subject=${encodeURIComponent(item.subject)}`}>
+                  key={item.title}
+                  href={`mailto:${contactEmail}?subject=${encodeURIComponent(item.subject)}`}
+                  className="group block border border-white/[0.08] bg-[#101827]/50 p-7 transition duration-300 hover:border-[#c6a66b]/40 hover:bg-[#101827]"
+                >
                   <div className="flex items-start justify-between">
                     <Icon
                       size={27}
@@ -111,10 +112,71 @@ export default function ContactPage() {
                   <p className="mt-5 text-sm leading-7 text-white/50">
                     {item.description}
                   </p>
+
+                  <div className="mt-7 border-t border-white/[0.08] pt-5">
+                    <p className="text-[10px] tracking-[1.5px] text-white/35">
+                      EMAIL ADDRESS
+                    </p>
+
+                    <p className="mt-2 break-all text-sm text-[#c6a66b] transition group-hover:text-[#d5b981]">
+                      {contactEmail}
+                    </p>
+                  </div>
                 </a>
               );
             })}
+          </div>
+        </div>
+      </section>
 
+            {/* CORPORATE OFFICE */}
+      <section className="border-y border-white/[0.08] py-24">
+        <div className="container-main grid gap-12 md:grid-cols-2 md:items-center">
+          <div>
+            <p className="section-label">CORPORATE HEADQUARTERS</p>
+
+            <h2 className="serif mt-6 text-4xl leading-tight md:text-5xl">
+              Our presence in
+              <span className="gold-text"> Luxembourg.</span>
+            </h2>
+
+            <p className="mt-6 max-w-md text-sm leading-8 text-white/50">
+              Vantora Capital's corporate headquarters is represented
+              in Luxembourg, a leading international financial centre.
+            </p>
+          </div>
+
+          <div className="border border-white/[0.08] bg-[#101827]/60 p-8 sm:p-10">
+            <div className="flex items-center gap-3">
+              <Building2
+                size={25}
+                strokeWidth={1.2}
+                className="text-[#c6a66b]"
+              />
+
+              <p className="text-[10px] font-semibold tracking-[2px] text-[#c6a66b]">
+                HEAD OFFICE
+              </p>
+            </div>
+
+            <h3 className="serif mt-8 text-2xl">
+              Vantora Capital
+            </h3>
+
+            <address className="mt-5 space-y-2 text-sm leading-7 not-italic text-white/55">
+              <p>534 Rue de Neudorf,</p>
+              <p>L-2220 Luxembourg.</p>
+              <p>UTA Building,</p>
+            </address>
+
+            <div className="mt-8 border-t border-white/[0.08] pt-6">
+              <p className="text-[10px] tracking-[2px] text-white/35">
+                COUNTRY
+              </p>
+              <p className="mt-2 text-sm text-white/75">
+                Luxembourg
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -122,7 +184,6 @@ export default function ContactPage() {
       {/* GLOBAL PRESENCE */}
       <section className="border-y border-white/[0.08] bg-[#101827]/40 py-24">
         <div className="container-main grid gap-12 md:grid-cols-2 md:items-center">
-
           <div>
             <p className="section-label">GLOBAL PERSPECTIVE</p>
 
@@ -150,14 +211,12 @@ export default function ContactPage() {
               use the appropriate contact channel.
             </p>
           </div>
-
         </div>
       </section>
 
       {/* CLOSING */}
       <section className="section-padding">
         <div className="container-main text-center">
-
           <p className="section-label">VANTORA CAPITAL</p>
 
           <h2 className="serif mx-auto mt-6 max-w-3xl text-4xl leading-tight md:text-6xl">
@@ -177,10 +236,8 @@ export default function ContactPage() {
             EXPLORE OUR STRATEGIES
             <ArrowRight size={16} />
           </a>
-
         </div>
       </section>
-
     </main>
   );
 }
