@@ -154,12 +154,7 @@ export default async function DashboardPage() {
                 href: "/dashboard/withdraw",
                 icon: ArrowUpFromLine,
               },
-              {
-                title: "Buy Crypto",
-                description: "Explore digital assets",
-                href: "/dashboard/crypto",
-                icon: Bitcoin,
-              },
+              
               {
                 title: "Transactions",
                 description: "View account activity",

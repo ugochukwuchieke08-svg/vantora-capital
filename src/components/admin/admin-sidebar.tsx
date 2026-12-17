@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard,
   Users,
+  CreditCard,
   LogOut,
   ShieldCheck,
   ChevronRight,
@@ -24,6 +25,11 @@ const navigation = [
     name: "Users",
     href: "/admin/users",
     icon: Users,
+  },
+  {
+    name: "Payments",
+    href: "/admin/payments",
+    icon: CreditCard,
   },
 ];
 
@@ -82,6 +88,7 @@ export default function AdminSidebar({
         <nav className="space-y-2">
           {navigation.map((item) => {
             const Icon = item.icon;
+
             const active =
               item.href === "/admin"
                 ? pathname === "/admin"

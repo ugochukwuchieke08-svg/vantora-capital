@@ -1,4 +1,5 @@
 "use client";
+
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import {
@@ -9,11 +10,11 @@ import {
   Check,
   CheckCircle2,
   Coins,
-  CreditCard,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
 
 type PaymentMethod = "bank" | "crypto";
 
@@ -57,7 +58,7 @@ const paymentMethods = [
   {
     id: "bank" as const,
     name: "Bank Transfer",
-    description: " Bank transfer option",
+    description: "Bank transfer option",
     icon: Building2,
   },
   {
@@ -68,54 +69,27 @@ const paymentMethods = [
   },
 ];
 
+const walletAddresses: Record<CryptoAsset, string> = {
+  "USDT (TRC20)": "",
+  Bitcoin: "bc1qr4scnjfydcmz4sytz9hvxg7dls4wq7xfaa70pe",
+  Ethereum: "0xCbDF300F7B684C8FC1Ae2cbB1FD0774d329FF4B6",
+  Solana: "",
+};
+
 export default function DepositPage() {
   const [step, setStep] = useState(1);
   const [amount, setAmount] = useState("");
   const [paymentMethod, setPaymentMethod] =
-  useState<PaymentMethod | null>(null);
+    useState<PaymentMethod | null>(null);
   const [cryptoAsset, setCryptoAsset] =
-  useState<CryptoAsset | null>(null);
+    useState<CryptoAsset | null>(null);
   const [error, setError] = useState("");
   const [previewComplete, setPreviewComplete] = useState(false);
   const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
   const [qrCode, setQrCode] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-  let cancelled = false;
-
-  const walletAddress =
-    cryptoAsset === "Bitcoin"
-      ? "bc1qr4scnjfydcmz4sytz9hvxg7dls4wq7xfaa70pe"
-      : cryptoAsset === "Ethereum"
-        ? "0xCbDF300F7B684C8FC1Ae2cbB1FD0774d329FF4B6"
-        : "";
-
-  if (!walletAddress) {
-    setQrCode("");
-    return;
-  }
-
-  QRCode.toDataURL(walletAddress, {
-    width: 220,
-    margin: 2,
-  })
-    .then((url) => {
-      if (!cancelled) setQrCode(url);
-    })
-    .catch(() => {
-      if (!cancelled) setQrCode("");
-    });
-
-  return () => {
-    cancelled = true;
-  };
-}, [cryptoAsset]);
-
-  const progressStep =
-  step === 5 ? 4 :
-  step === 4 ? 3 :
-  step === 3 ? 2 :
-  step;
+  const supabase = createClient();
 
   const numericAmount = Number(amount);
 
@@ -124,6 +98,40 @@ export default function DepositPage() {
     currency: "USD",
     minimumFractionDigits: 2,
   }).format(numericAmount || 0);
+
+  const walletAddress = cryptoAsset
+    ? walletAddresses[cryptoAsset]
+    : "";
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!walletAddress) {
+      setQrCode("");
+      return;
+    }
+
+    QRCode.toDataURL(walletAddress, {
+      width: 220,
+      margin: 2,
+    })
+      .then((url) => {
+        if (!cancelled) setQrCode(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrCode("");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [walletAddress]);
+
+  const progressStep =
+    step === 5 ? 4 :
+    step === 4 ? 3 :
+    step === 3 ? 2 :
+    step;
 
   function continueToPayment() {
     if (!amount || !Number.isFinite(numericAmount) || numericAmount <= 0) {
@@ -135,56 +143,160 @@ export default function DepositPage() {
     setStep(2);
   }
 
-function continueToReview() {
-  if (!paymentMethod) {
-    setError("Please select a payment method.");
-    return;
+  function continueToReview() {
+    if (!paymentMethod) {
+      setError("Please select a payment method.");
+      return;
+    }
+
+    setError("");
+
+    if (paymentMethod === "crypto") {
+      setStep(3);
+    } else {
+      setStep(5);
+    }
   }
 
-  setError("");
+  function handleScreenshotUpload(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0];
 
-  // Bank transfer goes directly to review.
-  if (paymentMethod === "crypto") {
-  setStep(3);
-} else {
-  setStep(5);
-}
-}
+    if (!file) return;
 
-function handleScreenshotUpload(
-  event: React.ChangeEvent<HTMLInputElement>
-) {
-  const file = event.target.files?.[0];
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      setError("Only JPG and PNG images are allowed.");
+      event.target.value = "";
+      return;
+    }
 
-  if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must not exceed 5MB.");
+      event.target.value = "";
+      return;
+    }
 
-  if (!["image/jpeg", "image/png"].includes(file.type)) {
-    setError("Only JPG and PNG images are allowed.");
-    event.target.value = "";
-    return;
+    setPaymentScreenshot(file);
+    setError("");
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    setError("Image size must not exceed 5MB.");
-    event.target.value = "";
-    return;
-  }
+  async function submitPaymentProof() {
+    if (!paymentScreenshot) {
+      setError("Please upload your payment screenshot.");
+      return;
+    }
 
-  setPaymentScreenshot(file);
-  setError("");
-}
+    if (
+      !paymentMethod ||
+      !amount ||
+      !Number.isFinite(numericAmount) ||
+      numericAmount <= 0
+    ) {
+      setError("Invalid payment information.");
+      return;
+    }
+
+    if (paymentMethod === "crypto" && !walletAddress) {
+      setError("The selected cryptocurrency wallet is not configured.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setError("");
+
+    let uploadedPath = "";
+
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        throw new Error("Your session has expired. Please sign in again.");
+      }
+
+      const safeFileName = paymentScreenshot.name.replace(
+        /[^a-zA-Z0-9._-]/g,
+        "_"
+      );
+
+      uploadedPath = `${user.id}/vantora_deposit/${crypto.randomUUID()}-${safeFileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("payment-proofs")
+        .upload(uploadedPath, paymentScreenshot, {
+          contentType: paymentScreenshot.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        throw new Error(uploadError.message);
+      }
+
+      const { error: submissionError } = await supabase
+        .from("payment_submissions")
+        .insert({
+          user_id: user.id,
+          source: "vantora_deposit",
+          amount: numericAmount,
+          currency: "USD",
+          payment_method: paymentMethod,
+          crypto_asset: paymentMethod === "crypto" ? cryptoAsset : null,
+          network:
+            paymentMethod === "crypto"
+              ? cryptoAsset === "USDT (TRC20)"
+                ? "TRC20"
+                : cryptoAsset
+              : null,
+          wallet_address:
+            paymentMethod === "crypto" ? walletAddress : null,
+          proof_path: uploadedPath,
+          status: "pending",
+        });
+
+      if (submissionError) {
+        throw new Error(submissionError.message);
+      }
+
+      setPreviewComplete(true);
+    } catch (err) {
+      console.error("Payment submission error:", err);
+
+      if (uploadedPath) {
+        const { error: cleanupError } = await supabase.storage
+          .from("payment-proofs")
+          .remove([uploadedPath]);
+
+        if (cleanupError) {
+          console.error("Proof cleanup error:", cleanupError);
+        }
+      }
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to submit payment proof. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   function resetForm() {
     setAmount("");
     setPaymentMethod(null);
+    setCryptoAsset(null);
+    setPaymentScreenshot(null);
     setStep(1);
     setError("");
     setPreviewComplete(false);
+    setQrCode("");
   }
 
   return (
     <div className="mx-auto max-w-5xl">
-
       {/* Page heading */}
       <div className="border-b border-white/10 pb-7">
         <p className="text-xs uppercase tracking-[0.22em] text-[#c6a66b]">
@@ -199,8 +311,6 @@ function handleScreenshotUpload(
           Fund your Vantora Capital wallet.
         </p>
       </div>
-
-     
 
       {/* Progress indicator */}
       <div className="mx-auto mt-12 flex max-w-lg items-center">
@@ -233,7 +343,9 @@ function handleScreenshotUpload(
               {index < 3 && (
                 <div
                   className={`mb-5 h-px flex-1 ${
-                    progressStep > number ? "bg-[#c6a66b]" : "bg-white/10"
+                    progressStep > number
+                      ? "bg-[#c6a66b]"
+                      : "bg-white/10"
                   }`}
                 />
               )}
@@ -244,24 +356,36 @@ function handleScreenshotUpload(
 
       {/* Main card */}
       <div className="mx-auto mt-9 max-w-3xl rounded-2xl border border-white/10 bg-[#101827] p-6 sm:p-10">
-
         {previewComplete ? (
-          /* Preview completion */
+          /* Successful submission */
           <div className="py-8 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#c6a66b]/30 bg-[#c6a66b]/10">
               <CheckCircle2 size={30} className="text-[#c6a66b]" />
             </div>
 
             <h2 className="mt-6 text-2xl font-semibold">
-              Preview Completed
+              Payment Submitted
             </h2>
 
             <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-[#929ba8]">
-              You have completed thedeposit workflow.
-              
+              Your payment proof has been successfully submitted. Our
+              administration team will review your submission. Your payment
+              status is currently pending verification.
             </p>
 
-           <Link
+            <div className="mx-auto mt-6 max-w-sm rounded-xl border border-[#c6a66b]/20 bg-[#c6a66b]/5 p-4">
+              <p className="text-xs uppercase tracking-wider text-[#929ba8]">
+                Submission Status
+              </p>
+              <p className="mt-2 text-sm font-semibold text-[#c6a66b]">
+                Pending Review
+              </p>
+              <p className="mt-2 text-xs text-[#929ba8]">
+                Amount submitted: {formattedAmount}
+              </p>
+            </div>
+
+            <Link
               href="/dashboard"
               className="mt-8 inline-flex rounded-lg bg-[#c6a66b] px-8 py-4 text-sm font-semibold text-[#080d16] transition hover:bg-[#d5b981]"
             >
@@ -269,7 +393,7 @@ function handleScreenshotUpload(
             </Link>
           </div>
         ) : (
-          <> 
+          <>
             {/* STEP 1: AMOUNT */}
             {step === 1 && (
               <>
@@ -405,7 +529,9 @@ function handleScreenshotUpload(
                           <Icon
                             size={23}
                             className={
-                              selected ? "text-[#c6a66b]" : "text-[#929ba8]"
+                              selected
+                                ? "text-[#c6a66b]"
+                                : "text-[#929ba8]"
                             }
                           />
                         </div>
@@ -434,9 +560,7 @@ function handleScreenshotUpload(
                       </button>
                     );
                   })}
-                                </div>
-
-                
+                </div>
 
                 {error && (
                   <p className="mt-4 text-sm text-red-400">{error}</p>
@@ -565,19 +689,17 @@ function handleScreenshotUpload(
                     </h3>
                   </div>
 
-                 
-
                   <div className="mt-6 flex aspect-square max-w-[180px] items-center justify-center rounded-xl border border-white/10 bg-white p-3">
-                        {qrCode ? (
-                          <img
-                            src={qrCode}
-                            alt={`${cryptoAsset} deposit wallet QR code`}
-                            className="h-full w-full object-contain"
-                          />
-                        ) : (
-                          <Wallet size={42} className="text-[#394353]" />
-                        )}
-                      </div>
+                    {qrCode ? (
+                      <img
+                        src={qrCode}
+                        alt={`${cryptoAsset} deposit wallet QR code`}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <Wallet size={42} className="text-[#394353]" />
+                    )}
+                  </div>
 
                   <div className="mt-5">
                     <p className="mb-2 text-xs uppercase tracking-wider text-[#929ba8]">
@@ -585,33 +707,25 @@ function handleScreenshotUpload(
                     </p>
 
                     <div className="rounded-lg border border-white/10 bg-[#080d16] px-4 py-4">
-                      <div className="flex items-start justify-between gap-3">
                       <p className="break-all text-sm text-white">
-                        {cryptoAsset === "Bitcoin"
-                          ? "bc1qr4scnjfydcmz4sytz9hvxg7dls4wq7xfaa70pe"
-                          : cryptoAsset === "Ethereum"
-                            ? "0xCbDF300F7B684C8FC1Ae2cbB1FD0774d329FF4B6"
-                            : "Wallet address not configured"}
+                        {walletAddress || "Wallet address not configured"}
                       </p>
-                    </div>
                     </div>
                   </div>
                 </div>
 
-              
-
                 <button
                   type="button"
+                  disabled={!walletAddress}
                   onClick={() => setStep(5)}
-                  className="mt-8 flex w-full items-center justify-center gap-3 rounded-lg bg-[#c6a66b] px-6 py-5 text-sm font-semibold uppercase tracking-[0.12em] text-[#080d16] transition hover:bg-[#d5b981]"
+                  className="mt-8 flex w-full items-center justify-center gap-3 rounded-lg bg-[#c6a66b] px-6 py-5 text-sm font-semibold uppercase tracking-[0.12em] text-[#080d16] transition hover:bg-[#d5b981] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  I Have Made Payment 
+                  I Have Made Payment
                   <ArrowRight size={18} />
                 </button>
               </>
             )}
 
-        
             {/* STEP 5: VERIFY PAYMENT */}
             {step === 5 && (
               <>
@@ -666,29 +780,29 @@ function handleScreenshotUpload(
 
                 <button
                   type="button"
-                  disabled={!paymentScreenshot}
-                  onClick={() => setPreviewComplete(true)}
+                  disabled={!paymentScreenshot || isSubmitting}
+                  onClick={submitPaymentProof}
                   className="mt-6 flex w-full items-center justify-center rounded-xl bg-[#c6a66b] px-6 py-5 text-sm font-semibold uppercase tracking-[0.15em] text-[#080d16] transition hover:bg-[#d5b981] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Send for Verification
+                  {isSubmitting
+                    ? "Uploading Proof..."
+                    : "Send for Verification"}
                 </button>
 
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => {
                     setPaymentScreenshot(null);
                     setError("");
                     setStep(paymentMethod === "crypto" ? 4 : 2);
                   }}
-                  className="mt-7 w-full text-center text-xs font-semibold uppercase tracking-wider text-[#929ba8] transition hover:text-[#c6a66b]"
+                  className="mt-7 w-full text-center text-xs font-semibold uppercase tracking-wider text-[#929ba8] transition hover:text-[#c6a66b] disabled:opacity-40"
                 >
                   ← Change Payment Info
                 </button>
-
-            
               </>
             )}
-           
           </>
         )}
       </div>
